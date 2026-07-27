@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>A wish for you 💌</title>
+
+<!-- ============================================================= -->
+<!--  HOW TO EDIT (read me!)                                        -->
+<!--  Everything you need to change is in the CONFIG block below,    -->
+<!--  in the script section. Change the name, date, photos and the  -->
+<!--  wish text there. You do NOT need to touch anything else.       -->
+<!-- ============================================================= -->
+
+<style>
+  :root{
+    --bg1:#2b0a3d; --bg2:#5c1a6e; --bg3:#c2185b;
+    --accent:#ffd54a; --accent2:#ff6fae; --text:#fff;
+    --card:rgba(255,255,255,.10); --cardborder:rgba(255,255,255,.22);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; color:var(--text);
+    font-family:'Trebuchet MS','Segoe UI',system-ui,-apple-system,sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2) 45%,var(--bg3));
+    background-size:200% 200%; animation:bgShift 14s ease infinite;
+    overflow:hidden; text-align:center;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  @keyframes bgShift{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}
+
+  /* floating hearts backdrop */
+  .hearts{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+  .hearts span{position:absolute;bottom:-40px;font-size:22px;opacity:.5;animation:rise linear infinite;}
+  @keyframes rise{to{transform:translateY(-115vh) rotate(360deg);opacity:0;}}
+
+  #app{position:relative;z-index:2;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 18px;}
+  canvas#confetti{position:fixed;inset:0;z-index:5;pointer-events:none;}
+
+  .screen{width:100%;max-width:520px;display:none;animation:pop .55s cubic-bezier(.22,1.2,.36,1);}
+  .screen.active{display:block;}
+  @keyframes pop{0%{opacity:0;transform:translateY(26px) scale(.94);}100%{opacity:1;transform:none;}}
+
+  .card{
+    background:var(--card);border:1px solid var(--cardborder);border-radius:26px;
+    padding:30px 22px 26px;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+    box-shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+
+  .imgwrap{width:150px;height:150px;margin:0 auto 18px;border-radius:50%;overflow:hidden;
+    border:4px solid var(--accent);box-shadow:0 8px 26px rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#ff9a9e,#fad0c4);}
+  .imgwrap.big{width:190px;height:190px;}
+  .imgwrap img{width:100%;height:100%;object-fit:cover;display:block;}
+  .imgwrap .ph{font-size:56px;}
+  .float{animation:float 3.4s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+  h1{font-size:clamp(1.5rem,6vw,2.2rem);margin:.2em 0 .35em;line-height:1.2;}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  p.sub{font-size:clamp(1rem,4.4vw,1.18rem);opacity:.95;margin:0 0 20px;line-height:1.5;}
+  .small{font-size:.85rem;opacity:.7;margin-top:14px;}
+
+  .btns{display:flex;flex-direction:column;gap:12px;align-items:center;}
+  .btn{
+    width:100%;max-width:340px;border:none;cursor:pointer;font-weight:700;
+    font-size:clamp(1rem,4.4vw,1.12rem);padding:15px 20px;border-radius:16px;
+    color:#3a0a2e;background:linear-gradient(90deg,var(--accent),var(--accent2));
+    box-shadow:0 8px 22px rgba(255,111,174,.4);transition:transform .12s ease,box-shadow .2s ease;
+    font-family:inherit;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn.secondary{background:rgba(255,255,255,.16);color:#fff;border:1px solid var(--cardborder);box-shadow:none;}
+  .btn.ghost{background:transparent;color:#fff;border:1px dashed var(--cardborder);box-shadow:none;}
+
+  /* the dodging NO button */
+  .noBtn{position:relative;transition:transform .25s cubic-bezier(.34,1.56,.64,1);}
+
+  .dots{display:inline-flex;gap:8px;margin:8px auto 4px;}
+  .dots i{width:12px;height:12px;border-radius:50%;background:var(--accent);display:inline-block;animation:blink 1.1s infinite;}
+  .dots i:nth-child(2){animation-delay:.2s} .dots i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1.15)}}
+
+  /* final wish */
+  .wishtext{text-align:left;font-size:clamp(1rem,4.3vw,1.12rem);line-height:1.7;white-space:pre-line;
+    background:rgba(0,0,0,.16);border-radius:16px;padding:18px 18px;margin:16px 0;}
+  .sign{text-align:right;font-style:italic;opacity:.95;margin-top:6px;}
+  .gallery{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;}
+  .gallery .imgwrap{width:92px;height:92px;margin:0;border-width:3px;}
+
+  /* music toggle */
+  #music{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:8;
+    width:46px;height:46px;border-radius:50%;border:1px solid var(--cardborder);
+    background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer;backdrop-filter:blur(6px);}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(60px);
+    background:rgba(0,0,0,.7);color:#fff;padding:11px 18px;border-radius:30px;font-size:.9rem;
+    z-index:9;opacity:0;transition:.35s;pointer-events:none;max-width:90vw;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="hearts" id="hearts"></div>
+<canvas id="confetti"></canvas>
+<button id="music" title="Music on/off">🔇</button>
+<div class="toast" id="toast"></div>
+
+<div id="app"><!-- screens injected here --></div>
+
+<script>
+/* =================================================================
+   ⭐ CONFIG — EDIT THIS PART ONLY ⭐
+   ================================================================= */
+const CONFIG = {
+  name: "Kirti",                 // birthday person's name
+  sender: "Gaurav",              // who the wish is from
+  dateText: "4th August",        // shown on the final screen
+
+  // PHOTOS: paste an image link OR a local file name (e.g. "kirti.jpg")
+  // placed next to this file. Leave "" to show a cute emoji placeholder.
+  photos: {
+    landing: "",     // envelope / intro screen
+    guess:   "",     // the "guess what this is" screen
+    confirm: "",     // the "are you sure" screens
+    final:   ""      // big photo on the final wish screen
+  },
+  // Small photo strip on the final screen (optional). Add links/filenames:
+  gallery: [ "", "", "" ],
+
+  // THE WISH — write freely. Blank lines create paragraph spacing.
+  wishTitle: "Happy Birthday, Kirti! 🎂",
+  wish:
+`Dear Kirti,
+
+Write your heartfelt message here. Take as much space as you want —
+every blank line becomes a new paragraph.
+
+Wishing you a year full of laughter, adventures and everything you love.
+
+You deserve the whole world today. 🥳`,
+  signOff: "— With love, Gaurav 💛",
+
+  // OPTIONAL background music: paste a link to an .mp3 or leave "" for none.
+  musicUrl: ""
+};
+/* =================================================================
+   ⛔ You can stop editing here. The rest builds the experience.
+   ================================================================= */
+
+const N = CONFIG.name, S = CONFIG.sender;
+
+// image helper: real photo OR emoji placeholder
+function pic(key, emoji, big){
+  const src = CONFIG.photos[key];
+  const cls = "imgwrap float" + (big ? " big" : "");
+  if(src) return `<div class="${cls}"><img src="${src}" alt="${N}"></div>`;
+  return `<div class="${cls}"><span class="ph">${emoji}</span></div>`;
+}
+
+// ---- Screen definitions --------------------------------------------------
+const screens = {
+  landing: () => `
+    ${pic('landing','💌')}
+    <div class="card">
+      <h1>You've received a wish<br>from <span class="grad">${S}</span>!</h1>
+      <p class="sub">Ek chhota sa surprise aaya hai tumhare liye... khologe? 👀</p>
+      <div class="btns">
+        <button class="btn" onclick="go('guess')">Haan, kholo! 💫</button>
+      </div>
+    </div>`,
+
+  guess: () => `
+    ${pic('guess','🤔')}
+    <div class="card">
+      <h1>Achha batao...</h1>
+      <p class="sub">Yeh wish <b>kis liye</b> hai? Soch ke jawab dena 😌</p>
+      <div class="btns">
+        <button class="btn" onclick="go('sure1')">🎂 Birthday</button>
+        <button class="btn secondary" onclick="wrong('Anniversary')">💍 Anniversary</button>
+        <button class="btn secondary" onclick="wrong('Something special')">✨ Something special</button>
+      </div>
+    </div>`,
+
+  wrong: () => `
+    <div class="imgwrap big float"><span class="ph">🤦</span></div>
+    <div class="card">
+      <h1><span class="grad">Itne galat</span><br>kaise ho sakte ho?! 😭</h1>
+      <p class="sub" id="wrongLine">Seriously ${N}?! Ek baar aur socho... 🙃</p>
+      <div class="btns">
+        <button class="btn" onclick="go('guess')">Okay okay, phir se try karti hoon 🙈</button>
+      </div>
+    </div>`,
+
+  sure1: () => `
+    ${pic('confirm','🎂')}
+    <div class="card">
+      <h1>Birthday? <span class="grad">Sure?</span></h1>
+      <p class="sub">Pakka? Bilkul confirm? 🤨</p>
+      <div class="btns">
+        <button class="btn" onclick="go('read')">Haan, 100% sure! 🎉</button>
+        <button class="btn secondary noBtn" onmouseover="dodge(this)" ontouchstart="dodge(this,event)" onclick="dodge(this)">Umm, nahi? 😅</button>
+      </div>
+      <p class="small">(psst... "nahi" wala button pakadna mushkil hai 😏)</p>
+    </div>`,
+
+  read: () => `
+    ${pic('confirm','📜')}
+    <div class="card">
+      <h1>Do you want to read<br><span class="grad">${S}'s wish?</span></h1>
+      <p class="sub">Warning: bahut zyada pyaar aa raha hai iss taraf 💘</p>
+      <div class="btns">
+        <button class="btn" onclick="go('really')">Yes, dikhao! 👀</button>
+        <button class="btn secondary noBtn" onmouseover="dodge(this)" ontouchstart="dodge(this,event)" onclick="dodge(this)">Baad mein 🙅‍♀️</button>
+      </div>
+    </div>`,
+
+  really: () => `
+    <div class="imgwrap big float"><span class="ph">🥺</span></div>
+    <div class="card">
+      <h1>Do you <span class="grad">really</span> want to read it?</h1>
+      <p class="sub">Sach much? Dil thaam ke? 🫣</p>
+      <div class="btns">
+        <button class="btn" onclick="go('sure2')">Haan really! 💗</button>
+        <button class="btn secondary noBtn" onmouseover="dodge(this)" ontouchstart="dodge(this,event)" onclick="dodge(this)">Hmm...</button>
+      </div>
+    </div>`,
+
+  sure2: () => `
+    <div class="imgwrap big float"><span class="ph">😏</span></div>
+    <div class="card">
+      <h1>Are you <span class="grad">suuure</span>?? 😏</h1>
+      <p class="sub">Main baar baar pooch raha hoon kyunki... suspense 🥁</p>
+      <div class="btns">
+        <button class="btn" onclick="go('real')">YES, ab dikhao! 😤</button>
+        <button class="btn secondary noBtn" onmouseover="dodge(this)" ontouchstart="dodge(this,event)" onclick="dodge(this)">Ruko zara</button>
+      </div>
+    </div>`,
+
+  real: () => `
+    <div class="imgwrap big float"><span class="ph">🥹</span></div>
+    <div class="card">
+      <h1>For <span class="grad">real</span> real?? 🥺</h1>
+      <p class="sub">Last time pooch raha hoon, promise! 🤞</p>
+      <div class="btns">
+        <button class="btn" onclick="go('buildup')">FOR REAL. Chalo! 🚀</button>
+        <button class="btn secondary noBtn" onmouseover="dodge(this)" ontouchstart="dodge(this,event)" onclick="dodge(this)">😐</button>
+      </div>
+    </div>`,
+
+  buildup: () => `
+    <div class="card">
+      <h1>Okay okay... 🥁</h1>
+      <p class="sub" id="bu">Deep breath ${N}...</p>
+      <div class="dots"><i></i><i></i><i></i></div>
+    </div>`,
+
+  wish: () => `
+    ${pic('final','🎉', true)}
+    <div class="card">
+      <h1>${CONFIG.wishTitle}</h1>
+      <div class="wishtext">${escapeHtml(CONFIG.wish)}</div>
+      <p class="sign">${escapeHtml(CONFIG.signOff)}</p>
+      ${galleryHtml()}
+      <div class="btns" style="margin-top:16px;">
+        <button class="btn" onclick="burst()">🎉 Aur confetti! 🎉</button>
+        <button class="btn ghost" onclick="go('landing')">↺ Shuru se dekho</button>
+      </div>
+      <p class="small">${CONFIG.dateText} • made with 💛 by ${S}</p>
+    </div>`
+};
+
+function galleryHtml(){
+  const imgs = (CONFIG.gallery||[]).filter(x=>x);
+  if(!imgs.length) return "";
+  return `<div class="gallery">${imgs.map(s=>`<div class="imgwrap"><img src="${s}" alt=""></div>`).join("")}</div>`;
+}
+function escapeHtml(t){return (t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+// ---- Router --------------------------------------------------------------
+const app = document.getElementById('app');
+let started = false;
+function go(name){
+  app.innerHTML = `<div class="screen active">${screens[name]()}</div>`;
+  window.scrollTo(0,0);
+  if(!started){ started = true; startMusic(); }
+  if(name === 'buildup') runBuildup();
+  if(name === 'wish') burst();
+}
+function wrong(kind){
+  app.innerHTML = `<div class="screen active">${screens.wrong()}</div>`;
+  const el = document.getElementById('wrongLine');
+  const lines = {
+    'Anniversary': `Anniversary?! ${N} humari shaadi bhi nahi hui 😭 phir se socho!`,
+    'Something special': `"Something special"... close the, par nahi! Ek aur guess 🙃`
+  };
+  if(el && lines[kind]) el.textContent = lines[kind];
+}
+
+// ---- Dodging NO button ---------------------------------------------------
+let dodgeCount = 0;
+const dodgeLines = ["Nice try 😜","Nope 🙈","Idhar nahi 😏","Chhodo yaar 😂","Haan hi bolo na 🥺","Arre YES dabao! 😤"];
+function dodge(btn, ev){
+  if(ev) ev.preventDefault();
+  dodgeCount++;
+  const dx = (Math.random()*2-1)*120;
+  const dy = (Math.random()*2-1)*80;
+  btn.style.transform = `translate(${dx}px, ${dy}px) rotate(${(Math.random()*30-15)}deg)`;
+  btn.textContent = dodgeLines[Math.min(dodgeCount, dodgeLines.length)-1];
+  if(dodgeCount>=3) toast("Bas bhi karo, YES dabao 😅");
+}
+
+// ---- Buildup suspense ----------------------------------------------------
+function runBuildup(){
+  const el = document.getElementById('bu');
+  const seq = [`Deep breath ${N}...`, "3...", "2...", "1...", "Yeh raha... 💝"];
+  let i=0;
+  const t = setInterval(()=>{
+    i++;
+    if(i<seq.length){ if(el) el.textContent = seq[i]; }
+    else { clearInterval(t); go('wish'); }
+  }, 850);
+}
+
+// ---- Confetti ------------------------------------------------------------
+const cv = document.getElementById('confetti'), ctx = cv.getContext('2d');
+let parts = [];
+function resize(){cv.width=innerWidth;cv.height=innerHeight;}
+resize(); addEventListener('resize', resize);
+const COLORS = ['#ffd54a','#ff6fae','#7ee8fa','#b388ff','#ffffff','#ff8a65'];
+function burst(){
+  for(let i=0;i<140;i++){
+    parts.push({x:innerWidth/2,y:innerHeight/3,
+      vx:(Math.random()*2-1)*7, vy:Math.random()*-9-3,
+      g:0.22+Math.random()*0.1, s:6+Math.random()*7,
+      c:COLORS[i%COLORS.length], r:Math.random()*Math.PI, vr:(Math.random()*2-1)*0.2, life:150});
+  }
+}
+function loop(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  parts.forEach(p=>{p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life--;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;
+    ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6);ctx.restore();});
+  parts = parts.filter(p=>p.life>0 && p.y<cv.height+40);
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ---- Floating hearts -----------------------------------------------------
+(function(){
+  const box=document.getElementById('hearts'), emo=['💛','💗','✨','🎈','🎉','💫'];
+  for(let i=0;i<16;i++){const s=document.createElement('span');
+    s.textContent=emo[i%emo.length];
+    s.style.left=Math.random()*100+'vw';
+    s.style.animationDuration=(7+Math.random()*9)+'s';
+    s.style.animationDelay=(-Math.random()*12)+'s';
+    s.style.fontSize=(16+Math.random()*22)+'px';
+    box.appendChild(s);}
+})();
+
+// ---- Music ---------------------------------------------------------------
+let audio=null, musicOn=false;
+const musicBtn=document.getElementById('music');
+if(CONFIG.musicUrl){ audio=new Audio(CONFIG.musicUrl); audio.loop=true; audio.volume=0.5; }
+function startMusic(){ if(audio && !musicOn){ audio.play().then(()=>{musicOn=true;musicBtn.textContent='🔊';}).catch(()=>{}); } }
+musicBtn.addEventListener('click', ()=>{
+  if(!audio){ toast("Music link config me add karo 🎵"); return; }
+  if(musicOn){ audio.pause(); musicOn=false; musicBtn.textContent='🔇'; }
+  else { audio.play(); musicOn=true; musicBtn.textContent='🔊'; }
+});
+
+// ---- Toast ---------------------------------------------------------------
+let toastT;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+
+// ---- Start ---------------------------------------------------------------
+go('landing');
+</script>
+</body>
+</html>
